@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Video Connect</title>
+    <style>
+      /* =========================================
+           RESET & VARS
+           ========================================= */
+      :root {
+        --bg-app: #d1d7db;
+        --bg-sidebar: #ffffff;
+        --bg-chat: #efe7dd;
+        --primary: #00a884;
+        --secondary: #008f6f;
+        --white: #ffffff;
+        --black: #111b21;
+        --gray: #8696a0;
+        --incoming: #ffffff;
+        --outgoing: #d9fdd3;
+        --danger: #ea0038;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+      }
+      body {
+        background: var(--bg-app);
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      /* =========================================
+           LOGIN MODAL
+           ========================================= */
+      #login-modal {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.95);
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      .login-card {
+        background: white;
+        padding: 40px;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        text-align: center;
+        width: 90%;
+        max-width: 400px;
+      }
+      .login-card h2 {
+        color: var(--primary);
+        margin-bottom: 20px;
+      }
+      .login-input {
+        width: 100%;
+        padding: 15px;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        font-size: 16px;
+        margin-bottom: 20px;
+        outline: none;
+      }
+      .btn-primary {
+        background: var(--primary);
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 50px;
+        font-size: 16px;
+        cursor: pointer;
+        transition: 0.2s;
+        font-weight: bold;
+      }
+      .btn-primary:hover {
+        background: var(--secondary);
+        transform: scale(1.05);
+      }
+
+      /* =========================================
+           APP LAYOUT
+           ========================================= */
+      .app-window {
+        width: 100%;
+        height: 100%;
+        max-width: 1600px;
+        background: white;
+        display: flex;
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+      }
+      @media (min-width: 1400px) {
+        .app-window {
+          height: 95vh;
+          width: 90vw;
+          border-radius: 0;
+        }
+      }
+
+      /* Sidebar */
+      .sidebar {
+        width: 30%;
+        min-width: 320px;
+        background: var(--bg-sidebar);
+        border-right: 1px solid #e9edef;
+        display: flex;
+        flex-direction: column;
+      }
+      .sidebar-header {
+        height: 60px;
+        background: #f0f2f5;
+        padding: 10px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .my-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #ccc;
+        overflow: hidden;
+      }
+      .user-list {
+        flex: 1;
+        overflow-y: auto;
+      }
+      .user-item {
+        display: flex;
+        align-items: center;
+        padding: 12px 15px;
+        cursor: pointer;
+        border-bottom: 1px solid #f0f2f5;
+        transition: 0.2s;
+      }
+      .user-item:hover {
+        background: #f5f6f6;
+      }
+      .user-item.active {
+        background: #f0f2f5;
+      }
+      .user-info {
+        margin-left: 15px;
+      }
+      .user-name {
+        font-weight: 500;
+        font-size: 16px;
+        color: var(--black);
+      }
+      .user-status {
+        font-size: 13px;
+        color: var(--gray);
+      }
+
+      /* Chat Area */
+      .chat-area {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background: var(--bg-chat);
+        position: relative;
+      }
+      .chat-area::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0.06;
+        background-image: url("https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png");
+        pointer-events: none;
+      }
+
+      .chat-header {
+        height: 60px;
+        background: #f0f2f5;
+        padding: 0 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 10;
+        border-left: 1px solid #ddd;
+      }
+      .chat-header-info {
+        display: flex;
+        align-items: center;
+        cursor: pointer;
+      }
+      .chat-controls button {
+        background: none;
+        border: none;
+        padding: 8px;
+        cursor: pointer;
+        color: #54656f;
+        border-radius: 50%;
+        margin-left: 10px;
+      }
+      .chat-controls button:hover {
+        background: rgba(0, 0, 0, 0.1);
+      }
+
+      .messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        z-index: 5;
+      }
+      .msg {
+        max-width: 65%;
+        padding: 6px 10px;
+        border-radius: 8px;
+        font-size: 14.2px;
+        line-height: 19px;
+        position: relative;
+        box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.13);
+      }
+      .msg.sent {
+        align-self: flex-end;
+        background: var(--outgoing);
+        border-top-right-radius: 0;
+      }
+      .msg.received {
+        align-self: flex-start;
+        background: var(--incoming);
+        border-top-left-radius: 0;
+      }
+      .msg-time {
+        font-size: 11px;
+        color: var(--gray);
+        float: right;
+        margin-left: 10px;
+        margin-top: 5px;
+      }
+
+      .chat-input {
+        height: 60px;
+        background: #f0f2f5;
+        display: flex;
+        align-items: center;
+        padding: 10px 16px;
+        z-index: 10;
+      }
+      .input-box {
+        flex: 1;
+        background: white;
+        border-radius: 8px;
+        padding: 10px;
+        border: none;
+        outline: none;
+        margin: 0 10px;
+      }
+
+      /* =========================================
+           VIDEO CALL OVERLAY (THE UPGRADE)
+           ========================================= */
+      #video-call-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: #111;
+        z-index: 5000;
+        display: none; /* Hidden by default */
+        flex-direction: column;
+      }
+
+      /* Remote Video (Full Screen) */
+      #remote-video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      /* Local Video (PiP) */
+      #local-video {
+        position: absolute;
+        bottom: 100px;
+        right: 20px;
+        width: 160px;
+        height: 120px;
+        background: #333;
+        border-radius: 10px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        object-fit: cover;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+        transition: all 0.3s;
+      }
+      #local-video:hover {
+        transform: scale(1.05);
+      }
+
+      /* Controls Bar */
+      .controls-bar {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(10px);
+        padding: 15px 30px;
+        border-radius: 40px;
+        display: flex;
+        gap: 20px;
+      }
+
+      .ctrl-btn {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        border: none;
+        font-size: 20px;
+        cursor: pointer;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: 0.2s;
+      }
+
+      .btn-mic {
+        background: #3c4043;
+      }
+      .btn-cam {
+        background: #3c4043;
+      }
+      .btn-end {
+        background: var(--danger);
+      }
+
+      .btn-mic:hover,
+      .btn-cam:hover {
+        background: #505559;
+      }
+      .btn-end:hover {
+        background: #ff1f5a;
+        transform: scale(1.1);
+      }
+
+      /* Toggled states (Red background for off) */
+      .btn-mic.off,
+      .btn-cam.off {
+        background: white;
+        color: #3c4043;
+      }
+
+      /* Status Label */
+      .call-status {
+        position: absolute;
+        top: 40px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: white;
+        background: rgba(0, 0, 0, 0.5);
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 14px;
+        letter-spacing: 1px;
+      }
+
+      /* Incoming Call Popup */
+      #incoming-popup {
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: white;
+        padding: 15px 25px;
+        border-radius: 50px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        z-index: 6000;
+        display: none;
+        align-items: center;
+        gap: 15px;
+        animation: slideDown 0.5s;
+      }
+      @keyframes slideDown {
+        from {
+          top: -100px;
+        }
+        to {
+          top: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="login-modal">
+      <div class="login-card">
+        <h2>Welcome</h2>
+        <div style="margin-bottom: 15px">
+          <label for="pfp-input" style="cursor: pointer">
+            <div
+              id="pfp-preview"
+              style="
+                width: 80px;
+                height: 80px;
+                border-radius: 50%;
+                background: #eee;
+                margin: 0 auto 10px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border: 2px dashed #ccc;
+                overflow: hidden;
+              "
+            >
+              <span id="pfp-placeholder">Add PFP</span>
+            </div>
+          </label>
+          <input
+            type="file"
+            id="pfp-input"
+            accept="image/*"
+            style="display: none"
+            onchange="app.previewPfp(event)"
+          />
+        </div>
+        <input
+          type="text"
+          id="username"
+          class="login-input"
+          placeholder="Enter your name..."
+          autocomplete="off"
+        />
+        <button class="btn-primary" onclick="app.login()">Join App</button>
+      </div>
+    </div>
+
+    <div id="incoming-popup">
+      <div style="font-weight: bold; color: #111b21">
+        Incoming call from <span id="caller-id">...</span>
+      </div>
+      <button
+        class="ctrl-btn"
+        style="background: var(--primary); width: 40px; height: 40px"
+        onclick="app.acceptCall()"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="white">
+          <path
+            d="M20 15.5c-1.25 0-2.45-.2-3.57-.57-.35-.11-.74-.03-1.02.24l-2.2 2.2a15.045 15.045 0 0 1-6.59-6.59l2.2-2.21c.28-.26.36-.65.25-1C8.7 6.45 8.5 5.25 8.5 4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1 5.61 5.61 14.39 14.39 20 20 .55 0 1-.45 1-1v-3.5c0-.55-.45-1-1-1zM19 12h2a9 9 0 0 0-9-9v2c3.87 0 7 3.13 7 7zm-4 0h2c0-2.76-2.24-5-5-5v2c1.66 0 3 1.34 3 3z"
+          />
+        </svg>
+      </button>
+      <button
+        class="ctrl-btn"
+        style="background: var(--danger); width: 40px; height: 40px"
+        onclick="app.rejectCall()"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="white">
+          <path
+            d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.3 14.3a.996.996 0 0 1-1.41 0L12 13.41 9.11 16.3a.996.996 0 1 1-1.41-1.41L10.59 12 7.7 9.11A.996.996 0 1 1 9.11 7.7L12 10.59l2.89-2.89a.996.996 0 1 1 1.41 1.41L13.41 12l2.89 2.89c.38.38.38 1.02 0 1.41z"
+          />
+        </svg>
+      </button>
+    </div>
+
+    <div class="app-window">
+      <div class="sidebar">
+        <div class="sidebar-header">
+          <div class="my-avatar" id="my-avatar-img"></div>
+          <div
+            style="font-weight: bold; color: #54656f"
+            id="my-name-display"
+          ></div>
+        </div>
+        <div class="user-list" id="user-list"></div>
+      </div>
+
+      <div class="chat-area">
+        <div class="chat-header" id="chat-header" style="display: none">
+          <div class="chat-header-info">
+            <div
+              class="my-avatar"
+              id="chat-avatar"
+              style="margin-right: 15px"
+            ></div>
+            <div>
+              <div class="user-name" id="chat-name">Select a user</div>
+              <div class="user-status">Online</div>
+            </div>
+          </div>
+          <div class="chat-controls">
+            <button onclick="app.startVideoCall()" title="Video Call">
+              <svg
+                viewBox="0 0 24 24"
+                width="24"
+                height="24"
+                fill="currentColor"
+              >
+                <path
+                  d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="messages" id="messages-list">
+          <div style="text-align: center; color: #8696a0; margin-top: 50px">
+            Select a user to start messaging
+          </div>
+        </div>
+        <div class="chat-input" id="chat-input-area" style="display: none">
+          <input
+            type="text"
+            id="msg-input"
+            class="input-box"
+            placeholder="Type a message"
+          />
+          <button
+            class="ctrl-btn"
+            style="background: var(--primary); width: 40px; height: 40px"
+            onclick="app.sendText()"
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="white">
+              <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="video-call-overlay">
+      <div class="call-status" id="call-status-text">Calling...</div>
+
+      <video id="remote-video" autoplay playsinline></video>
+      <div
+        id="remote-pfp-overlay"
+        style="
+          display: none;
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: #222;
+          justify-content: center;
+          align-items: center;
+        "
+      >
+        <div
+          id="remote-pfp-circle"
+          style="
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background-size: cover;
+          "
+        ></div>
+      </div>
+
+      <video id="local-video" autoplay playsinline muted></video>
+      <div
+        id="local-pfp-overlay"
+        style="
+          display: none;
+          position: absolute;
+          bottom: 100px;
+          right: 20px;
+          width: 160px;
+          height: 120px;
+          background: #333;
+          border-radius: 10px;
+          justify-content: center;
+          align-items: center;
+        "
+      >
+        <div
+          id="local-pfp-circle"
+          style="
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background-size: cover;
+          "
+        ></div>
+      </div>
+
+      <div class="controls-bar">
+        <button class="ctrl-btn btn-mic" id="btn-mic" onclick="app.toggleMic()">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+            <path
+              d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"
+            />
+            <path
+              d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"
+            />
+          </svg>
+        </button>
+        <button class="ctrl-btn btn-end" onclick="app.endCall(true)">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+            <path
+              d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.36 7.46 6 12 6s8.66 2.36 11.71 5.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"
+            />
+          </svg>
+        </button>
+        <button class="ctrl-btn btn-cam" id="btn-cam" onclick="app.toggleCam()">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+            <path
+              d="M15 8v8H5V8h10m1-2H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4V7c0-.55-.45-1-1-1z"
+            />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <script>
+      class App {
+        constructor() {
+          this.user = "";
+          this.pfp = null;
+          this.socket = null;
+          this.activeChat = null;
+          this.chats = {};
+          this.onlineUsers = [];
+
+          this.localStream = null;
+          this.peerConnection = null;
+          this.callTarget = null;
+          this.config = {
+            iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+          };
+        }
+
+        previewPfp(event) {
+          const file = event.target.files[0];
+          if (file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+              this.pfp = e.target.result;
+              document.getElementById(
+                "pfp-preview"
+              ).innerHTML = `<img src="${this.pfp}" style="width:100%;height:100%;object-fit:cover;">`;
+            };
+            reader.readAsDataURL(file);
+          }
+        }
+
+        login() {
+          const name = document.getElementById("username").value.trim();
+          if (!name) return alert("Enter name");
+          this.user = name;
+
+          // Fallback to default PFP if none selected
+          if (!this.pfp) {
+            this.pfp = `https://api.dicebear.com/7.x/initials/svg?seed=${name}`;
+          }
+
+          document.getElementById("login-modal").style.display = "none";
+          document.getElementById("my-name-display").innerText = name;
+          document.getElementById(
+            "my-avatar-img"
+          ).style.background = `url(${this.pfp}) center/cover`;
+
+          const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+          this.socket = new WebSocket(
+            `${protocol}://${window.location.hostname}:8000/ws/${name}`
+          );
+
+          this.socket.onopen = () => {
+            // Send profile info immediately upon connection
+            this.socket.send(
+              JSON.stringify({ type: "profile_update", pfp: this.pfp })
+            );
+          };
+          this.socket.onmessage = (e) => this.handleSignal(JSON.parse(e.data));
+        }
+
+        handleSignal(data) {
+          switch (data.type) {
+            case "user_list":
+              this.onlineUsers = data.users;
+              this.renderUserList();
+              break;
+            case "chat":
+              this.receiveText(data);
+              break;
+            case "call_request":
+              this.showIncoming(data.sender);
+              break;
+            case "call_response":
+              this.handleCallResponse(data);
+              break;
+            case "offer":
+              this.handleOffer(data);
+              break;
+            case "answer":
+              this.handleAnswer(data);
+              break;
+            case "candidate":
+              this.handleCandidate(data);
+              break;
+            case "hangup":
+              this.endCall(false);
+              break; // Received hangup from other person
+            case "video_state":
+              this.handleRemoteVideoToggle(data.enabled);
+              break;
+          }
+        }
+
+        renderUserList() {
+          const list = document.getElementById("user-list");
+          list.innerHTML = ""; // FIX: Clears list before re-rendering
+
+          this.onlineUsers.forEach((u) => {
+            if (u.name === this.user) return;
+            const el = document.createElement("div");
+            el.className = `user-item ${
+              this.activeChat === u.name ? "active" : ""
+            }`;
+            const userPfp =
+              u.pfp ||
+              `https://api.dicebear.com/7.x/initials/svg?seed=${u.name}`;
+
+            el.innerHTML = `
+                        <div class="my-avatar" style="background:url(${userPfp}) center/cover"></div>
+                        <div class="user-info">
+                            <div class="user-name">${u.name}</div>
+                            <div class="user-status">Online</div>
+                        </div>
+                    `;
+            el.onclick = () => this.openChat(u.name, userPfp);
+            list.appendChild(el);
+          });
+        }
+
+        openChat(target, pfp) {
+          this.activeChat = target;
+          document.getElementById("chat-header").style.display = "flex";
+          document.getElementById("chat-input-area").style.display = "flex";
+          document.getElementById("chat-name").innerText = target;
+          document.getElementById(
+            "chat-avatar"
+          ).style.background = `url(${pfp}) center/cover`;
+          this.renderMessages();
+          this.renderUserList();
+        }
+
+        sendText() {
+          const input = document.getElementById("msg-input");
+          if (!input.value || !this.activeChat) return;
+          this.socket.send(
+            JSON.stringify({
+              type: "chat",
+              target: this.activeChat,
+              text: input.value,
+            })
+          );
+          this.storeMsg(this.activeChat, "sent", input.value);
+          input.value = "";
+        }
+
+        receiveText(data) {
+          this.storeMsg(data.sender, "received", data.text);
+        }
+
+        storeMsg(user, dir, txt) {
+          if (!this.chats[user]) this.chats[user] = [];
+          this.chats[user].push({ dir, txt, time: new Date() });
+          if (this.activeChat === user) this.renderMessages();
+        }
+
+        renderMessages() {
+          const area = document.getElementById("messages-list");
+          area.innerHTML = "";
+          (this.chats[this.activeChat] || []).forEach((m) => {
+            const d = document.createElement("div");
+            d.className = `msg ${m.dir}`;
+            d.innerHTML = `${
+              m.txt
+            } <span class="msg-time">${m.time.toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            })}</span>`;
+            area.appendChild(d);
+          });
+          area.scrollTop = area.scrollHeight;
+        }
+
+        // --- CALL LOGIC ---
+        async startVideoCall() {
+          if (!this.activeChat) return;
+          this.callTarget = this.activeChat;
+          this.showVideoOverlay(true, "Calling...");
+          try {
+            this.localStream = await navigator.mediaDevices.getUserMedia({
+              video: true,
+              audio: true,
+            });
+            document.getElementById("local-video").srcObject = this.localStream;
+            this.socket.send(
+              JSON.stringify({ type: "call_request", target: this.callTarget })
+            );
+          } catch (e) {
+            this.endCall(true);
+          }
+        }
+
+        showIncoming(sender) {
+          this.pendingCaller = sender;
+          document.getElementById("caller-id").innerText = sender;
+          document.getElementById("incoming-popup").style.display = "flex";
+        }
+
+        async acceptCall() {
+          document.getElementById("incoming-popup").style.display = "none";
+          this.callTarget = this.pendingCaller;
+          this.showVideoOverlay(true, "Connecting...");
+          try {
+            this.localStream = await navigator.mediaDevices.getUserMedia({
+              video: true,
+              audio: true,
+            });
+            document.getElementById("local-video").srcObject = this.localStream;
+            this.socket.send(
+              JSON.stringify({
+                type: "call_response",
+                target: this.callTarget,
+                response: "accepted",
+              })
+            );
+          } catch (e) {
+            this.endCall(true);
+          }
+        }
+
+        rejectCall() {
+          document.getElementById("incoming-popup").style.display = "none";
+          this.socket.send(
+            JSON.stringify({
+              type: "call_response",
+              target: this.pendingCaller,
+              response: "rejected",
+            })
+          );
+        }
+
+        handleCallResponse(data) {
+          if (data.response === "accepted") {
+            this.updateStatus("Connected");
+            this.initWebRTC();
+          } else {
+            this.endCall(false);
+          }
+        }
+
+        initWebRTC() {
+          this.peerConnection = new RTCPeerConnection(this.config);
+
+          // Add local tracks (Mic + Camera) to the connection
+          this.localStream
+            .getTracks()
+            .forEach((t) => this.peerConnection.addTrack(t, this.localStream));
+
+          // Handle the incoming audio/video from the other person
+          this.peerConnection.ontrack = (e) => {
+            const remoteVid = document.getElementById("remote-video");
+            remoteVid.srcObject = e.streams[0];
+            remoteVid.muted = false; // CRITICAL: Ensure remote is not muted
+            remoteVid
+              .play()
+              .catch((err) =>
+                console.log("Audio play blocked by browser:", err)
+              );
+          };
+
+          this.peerConnection.onicecandidate = (e) => {
+            if (e.candidate)
+              this.socket.send(
+                JSON.stringify({
+                  type: "candidate",
+                  target: this.callTarget,
+                  candidate: e.candidate,
+                })
+              );
+          };
+
+          this.peerConnection.createOffer().then((offer) => {
+            this.peerConnection.setLocalDescription(offer);
+            this.socket.send(
+              JSON.stringify({
+                type: "offer",
+                target: this.callTarget,
+                sdp: offer,
+              })
+            );
+          });
+        }
+
+        async handleOffer(data) {
+          this.callTarget = data.sender;
+          this.showVideoOverlay(true, "Connected");
+
+          this.peerConnection = new RTCPeerConnection(this.config);
+          this.localStream
+            .getTracks()
+            .forEach((t) => this.peerConnection.addTrack(t, this.localStream));
+
+          this.peerConnection.ontrack = (e) => {
+            const remoteVid = document.getElementById("remote-video");
+            remoteVid.srcObject = e.streams[0];
+            remoteVid.muted = false; // CRITICAL: Ensure remote is not muted
+            remoteVid
+              .play()
+              .catch((err) =>
+                console.log("Audio play blocked by browser:", err)
+              );
+          };
+
+          this.peerConnection.onicecandidate = (e) => {
+            if (e.candidate)
+              this.socket.send(
+                JSON.stringify({
+                  type: "candidate",
+                  target: this.callTarget,
+                  candidate: e.candidate,
+                })
+              );
+          };
+
+          await this.peerConnection.setRemoteDescription(
+            new RTCSessionDescription(data.sdp)
+          );
+          const answer = await this.peerConnection.createAnswer();
+          await this.peerConnection.setLocalDescription(answer);
+          this.socket.send(
+            JSON.stringify({ type: "answer", target: data.sender, sdp: answer })
+          );
+        }
+
+        async handleAnswer(data) {
+          await this.peerConnection.setRemoteDescription(
+            new RTCSessionDescription(data.sdp)
+          );
+        }
+        async handleCandidate(data) {
+          if (this.peerConnection)
+            await this.peerConnection.addIceCandidate(
+              new RTCIceCandidate(data.candidate)
+            );
+        }
+
+        toggleMic() {
+          const t = this.localStream.getAudioTracks()[0];
+          if (t) {
+            t.enabled = !t.enabled;
+            document
+              .getElementById("btn-mic")
+              .classList.toggle("off", !t.enabled);
+          }
+        }
+
+        toggleCam() {
+          const t = this.localStream.getVideoTracks()[0];
+          if (t) {
+            t.enabled = !t.enabled;
+            document
+              .getElementById("btn-cam")
+              .classList.toggle("off", !t.enabled);
+            // Show/Hide PFP
+            document.getElementById("local-video").style.display = t.enabled
+              ? "block"
+              : "none";
+            document.getElementById("local-pfp-overlay").style.display =
+              t.enabled ? "none" : "flex";
+            document.getElementById(
+              "local-pfp-circle"
+            ).style.backgroundImage = `url(${this.pfp})`;
+
+            // Notify other user
+            this.socket.send(
+              JSON.stringify({
+                type: "video_state",
+                target: this.callTarget,
+                enabled: t.enabled,
+              })
+            );
+          }
+        }
+
+        handleRemoteVideoToggle(enabled) {
+          document.getElementById("remote-video").style.display = enabled
+            ? "block"
+            : "none";
+          document.getElementById("remote-pfp-overlay").style.display = enabled
+            ? "none"
+            : "flex";
+          // Find remote user's PFP
+          const remoteUser = this.onlineUsers.find(
+            (u) => u.name === this.callTarget
+          );
+          const pfp =
+            remoteUser?.pfp ||
+            `https://api.dicebear.com/7.x/initials/svg?seed=${this.callTarget}`;
+          document.getElementById(
+            "remote-pfp-circle"
+          ).style.backgroundImage = `url(${pfp})`;
+        }
+
+        endCall(isInitiator) {
+          if (isInitiator && this.callTarget) {
+            this.socket.send(
+              JSON.stringify({ type: "hangup", target: this.callTarget })
+            );
+          }
+          if (this.peerConnection) this.peerConnection.close();
+          if (this.localStream)
+            this.localStream.getTracks().forEach((t) => t.stop());
+          this.peerConnection = null;
+          this.localStream = null;
+          this.callTarget = null;
+          this.showVideoOverlay(false);
+          document.getElementById("btn-mic").classList.remove("off");
+          document.getElementById("btn-cam").classList.remove("off");
+          document.getElementById("local-video").style.display = "block";
+          document.getElementById("local-pfp-overlay").style.display = "none";
+          document.getElementById("remote-video").style.display = "block";
+          document.getElementById("remote-pfp-overlay").style.display = "none";
+        }
+
+        showVideoOverlay(visible, statusText = "") {
+          document.getElementById("video-call-overlay").style.display = visible
+            ? "flex"
+            : "none";
+          if (statusText) this.updateStatus(statusText);
+        }
+
+        updateStatus(text) {
+          document.getElementById("call-status-text").innerText = text;
+        }
+      }
+      const app = new App();
+    </script>
+  </body>
+</html>
